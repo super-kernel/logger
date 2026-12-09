@@ -8,6 +8,7 @@
         "monolog/monolog": "^3.12.1",
         "psr/log": "^3.0.2",
         "super-kernel/attribute": "self.version",
+        "super-kernel/context": "self.version",
         "super-kernel/contract": "self.version"
     },
     "require-dev": {

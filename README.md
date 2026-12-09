@@ -21,11 +21,12 @@ The package uses Monolog and has no requirement beyond PHP. The standard output 
 - `LoggerFactory`, which creates a Monolog logger with one stream handler for a channel, a stream, a level, and an optional formatter.
 - `ConsoleFormatter`, the console format, for loggers of your own.
 - Replacement of the standard output logger by an application `#[Provider]`.
+- The diagnostic fields of the current execution from `super-kernel/context`, such as the method and path of the HTTP request being served, on every record of a logger that `LoggerFactory` creates.
 
 It does not:
 
 - bind `Psr\Log\LoggerInterface`; an application chooses that service;
-- replace placeholders or show context in the console format;
+- replace placeholders or show PSR-3 context in the console format;
 - read environment files, redact data, rotate files, or buffer records;
 - send records to remote services or write asynchronously.
 
@@ -86,12 +87,15 @@ It prints a line such as `2026-11-10T10:56:25.283+00:00 [INFO] Invoice INV-1001 
 | --- | --- | --- |
 | `SuperKernel\Contract\StdoutLoggerInterface` | Interface | Provided by the container; the PSR-3 logger that writes to the standard output. |
 | `SuperKernel\Logger\Factory\LoggerFactory` | Class | `create()` returns a new Monolog logger for a channel, stream, minimum level, and optional formatter. |
-| `SuperKernel\Logger\Formatter\ConsoleFormatter` | Class | Formats a record as `<timestamp> [<LEVEL>] <message>`, with colors when `decorated` is `true`. |
+| `SuperKernel\Logger\Formatter\ConsoleFormatter` | Class | Formats a record as `<timestamp> [<LEVEL>] <message>` followed by its diagnostic fields, with colors when `decorated` is `true`. |
+| `SuperKernel\Logger\Processor\DiagnosticContextProcessor` | Class | Adds the diagnostic fields of the current execution to a record's extra data; every logger from `LoggerFactory` has it. |
+| `SuperKernel\Logger\Constants\RecordExtraName` | Enum | `DiagnosticContext` names the extra data that holds the diagnostic fields, `diagnostic_context`, for formatters of your own. |
 
 ## Behavior to know
 
 - The standard output logger writes to `php://stdout`, so its records mix with a command's own output. Replace it with one that writes to `php://stderr` or a file when the standard output must stay machine-readable.
-- The console format shows the message as given: placeholders such as `{id}` are not replaced, and context and extra data are not shown.
+- The console format shows the message as given: placeholders such as `{id}` are not replaced, and PSR-3 context and other extra data are not shown.
+- The diagnostic fields follow the first line of the message as `name=value` pairs, as in `[WARNING] 404 Not Found http.request.method=GET url.path=/missing`, so that they stay above a stack trace. A value that is empty or contains whitespace, a quote, an equals sign, a backslash, or a control character is quoted and escaped; with colors, the fields are faint. A record without fields is unchanged.
 - Colors are used only when the standard output is a terminal, `NO_COLOR` is not set, and `TERM` is not `dumb`.
 - Replace the logger with a class marked `#[Provider(StdoutLoggerInterface::class)]`. A second `#[FactoryProvider]` for the interface makes every lookup fail with `Factory provider for SuperKernel\Contract\StdoutLoggerInterface is declared by both <class> and SuperKernel\Logger\Provider\StdoutLoggerProvider.`
 - Run `skernel build` again after adding or changing a replacement, or start with `skernel run`, which builds first.

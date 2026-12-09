@@ -14,7 +14,10 @@ use Psr\Log\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use ReflectionClass;
+use SuperKernel\Context\DiagnosticContext;
 use SuperKernel\Logger\Factory\LoggerFactory;
+use SuperKernel\Logger\Formatter\ConsoleFormatter;
+use SuperKernel\Logger\Processor\DiagnosticContextProcessor;
 use Throwable;
 
 use function file_get_contents;
@@ -120,6 +123,43 @@ final class LoggerFactoryTest extends TestCase
         self::assertStringContainsString('audit.WARNING', $contents);
         self::assertStringContainsString('Accepted {id}', $contents);
         self::assertStringContainsString('"id":42', $contents);
+    }
+
+    public function testAddsTheDiagnosticContextProcessorToEveryLogger(): void
+    {
+        $logger = new LoggerFactory()->create('console', 'php://memory');
+        self::assertInstanceOf(Logger::class, $logger);
+
+        $processors = $logger->getProcessors();
+
+        self::assertCount(1, $processors);
+        self::assertInstanceOf(DiagnosticContextProcessor::class, $processors[0]);
+
+        $logger->close();
+    }
+
+    public function testWritesTheDiagnosticFieldsOfTheCurrentExecution(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'super-kernel-logger-');
+        self::assertNotFalse($path);
+        $this->logPath = $path;
+
+        $logger = new LoggerFactory()->create('console', $path, formatter: new ConsoleFormatter());
+
+        try {
+            DiagnosticContext::set('url.path', '/orders/42');
+            $logger->error('Order 42 could not be loaded.');
+            DiagnosticContext::clear();
+            $logger->error('Outside the request.');
+        } finally {
+            DiagnosticContext::clear();
+            $logger->close();
+        }
+
+        $contents = file_get_contents($path);
+        self::assertNotFalse($contents);
+        self::assertStringContainsString('[ERROR] Order 42 could not be loaded. url.path=/orders/42' . "\n", $contents);
+        self::assertStringContainsString('[ERROR] Outside the request.' . "\n", $contents);
     }
 
     public function testCreatesANewLoggerForEveryCall(): void
