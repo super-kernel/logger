@@ -10,6 +10,7 @@ use Monolog\Logger;
 use Psr\Log\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
+use SuperKernel\Logger\Processor\DiagnosticContextProcessor;
 
 final readonly class LoggerFactory
 {
@@ -33,6 +34,8 @@ final readonly class LoggerFactory
 
         return new Logger($channel, [
             $handler,
+        ], [
+            new DiagnosticContextProcessor(),
         ]);
     }
 }
