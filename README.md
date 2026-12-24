@@ -103,7 +103,7 @@ It prints a line such as `2026-11-10T10:56:25.283+00:00 [INFO] Invoice INV-1001 
 
 ## Documentation
 
-The developer documentation describes the console format, creating loggers and binding `LoggerInterface`, replacing the standard output logger, and keeping machine-readable output clean: [SuperKernel Logger](https://github.com/super-kernel/.github/blob/main/docs/components/logger.md).
+The developer documentation describes the console format, creating loggers and binding `LoggerInterface`, replacing the standard output logger, and keeping machine-readable output clean: [SuperKernel Logger](https://github.com/super-kernel/.github/blob/main/docs/en/components/logger.md).
 
 ## License
 
