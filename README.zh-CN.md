@@ -103,7 +103,7 @@ php bin/import.php
 
 ## 文档
 
-开发者文档介绍了控制台格式、创建日志记录器和绑定 `LoggerInterface`、替换标准输出日志记录器，以及如何保持机器可读的输出干净：[SuperKernel Logger](https://github.com/super-kernel/.github/blob/main/docs/components/logger.zh-CN.md)。
+开发者文档介绍了控制台格式、创建日志记录器和绑定 `LoggerInterface`、替换标准输出日志记录器，以及如何保持机器可读的输出干净：[SuperKernel Logger](https://github.com/super-kernel/.github/blob/main/docs/zh-CN/components/logger.md)。
 
 ## 许可证
 
