@@ -9,11 +9,16 @@ use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\StreamHandler;
 use Monolog\Level;
 use Monolog\Logger;
+use Monolog\LogRecord;
+use Monolog\Processor\ProcessorInterface;
+use Monolog\Processor\PsrLogMessageProcessor;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use ReflectionClass;
+use stdClass;
 use SuperKernel\Context\DiagnosticContext;
 use SuperKernel\Logger\Factory\LoggerFactory;
 use SuperKernel\Logger\Formatter\ConsoleFormatter;
@@ -25,6 +30,8 @@ use function is_file;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
+
+use const PHP_EOL;
 
 final class LoggerFactoryTest extends TestCase
 {
@@ -53,10 +60,13 @@ final class LoggerFactoryTest extends TestCase
         self::assertFalse($create->isStatic());
         self::assertSame(LoggerFactory::class, $create->getDeclaringClass()->getName());
         self::assertSame(2, $create->getNumberOfRequiredParameters());
-        self::assertSame(4, $create->getNumberOfParameters());
+        self::assertSame(5, $create->getNumberOfParameters());
         self::assertSame(LogLevel::INFO, $create->getParameters()[2]->getDefaultValue());
         self::assertSame('?' . FormatterInterface::class, (string) $create->getParameters()[3]->getType());
         self::assertNull($create->getParameters()[3]->getDefaultValue());
+        self::assertSame('processors', $create->getParameters()[4]->getName());
+        self::assertSame('array', (string) $create->getParameters()[4]->getType());
+        self::assertSame([], $create->getParameters()[4]->getDefaultValue());
         self::assertSame(LoggerInterface::class, (string) $create->getReturnType());
     }
 
@@ -175,6 +185,76 @@ final class LoggerFactoryTest extends TestCase
 
         $first->close();
         $second->close();
+    }
+
+    /** @throws Throwable When fixture setup or the operation under test throws */
+    public function testRunsTheGivenProcessorsInOrderAfterTheDiagnosticOne(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'super-kernel-logger-');
+        self::assertNotFalse($path);
+        $this->logPath = $path;
+        $marker = new class() implements ProcessorInterface {
+            public function __invoke(LogRecord $record): LogRecord
+            {
+                return $record->with(message: $record->message . ' [marked]');
+            }
+        };
+        $logger = new LoggerFactory()->create(
+            channel   : 'console',
+            stream    : $path,
+            formatter : new LineFormatter('%message%' . PHP_EOL),
+            processors: [
+                new PsrLogMessageProcessor(),
+                $marker,
+            ],
+        );
+        self::assertInstanceOf(Logger::class, $logger);
+
+        $processors = $logger->getProcessors();
+
+        self::assertCount(3, $processors);
+        self::assertInstanceOf(DiagnosticContextProcessor::class, $processors[0]);
+        self::assertInstanceOf(PsrLogMessageProcessor::class, $processors[1]);
+        self::assertSame($marker, $processors[2]);
+
+        $logger->info('User {id} signed in', [
+            'id' => 42,
+        ]);
+        $logger->close();
+
+        self::assertSame('User 42 signed in [marked]' . PHP_EOL, file_get_contents($path));
+    }
+
+    /** @return iterable<string, array{array<array-key, mixed>, string}> */
+    public static function invalidProcessors(): iterable
+    {
+        yield 'not a processor' => [
+            [
+                new stdClass(),
+            ],
+            'The logger processor at index 0 must implement Monolog\\Processor\\ProcessorInterface; received stdClass.',
+        ];
+
+        yield 'not a list' => [
+            [
+                'interpolate' => new PsrLogMessageProcessor(),
+            ],
+            'The logger processors must be a list.',
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $processors
+     */
+    #[DataProvider('invalidProcessors')]
+    public function testRejectsProcessorsThatAreNotAListOfMonologProcessors(array $processors, string $message): void
+    {
+        try {
+            new LoggerFactory()->create('console', 'php://memory', processors: $processors);
+            self::fail('Expected the processors to be rejected.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame($message, $exception->getMessage());
+        }
     }
 
     public function testRejectsAnUnknownMinimumLevel(): void

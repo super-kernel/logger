@@ -19,6 +19,12 @@ use function preg_replace_callback;
 use function rtrim;
 use function sprintf;
 
+/**
+ * Formats a record as `<timestamp> [<LEVEL>] <message>`, followed on the first line by its diagnostic fields as
+ * `name=value` pairs, with ANSI colors when decorated.
+ *
+ * It renders neither PSR-3 context nor other extra data.
+ */
 final class ConsoleFormatter extends LineFormatter
 {
     private const string ANSI_RESET = "\033[0m";
