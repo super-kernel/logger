@@ -10,6 +10,11 @@ use Psr\Log\LogLevel;
 use Stringable;
 use SuperKernel\Contract\StdoutLoggerInterface;
 
+/**
+ * The default standard output logger, which forwards every record to the Monolog logger it wraps.
+ *
+ * @internal
+ */
 final readonly class StdoutLogger implements StdoutLoggerInterface
 {
     public function __construct(private LoggerInterface $logger)
