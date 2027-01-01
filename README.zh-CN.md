@@ -76,7 +76,7 @@ ApplicationContext::getContainer()->get(InvoiceImporter::class)->import('INV-100
 
 ```bash
 skernel build
-php bin/import.php
+skernel php bin/import.php
 ```
 
 它会打印类似 `2026-11-10T10:56:25.283+00:00 [INFO] Invoice INV-1001 imported.` 的一行；`DEBUG` 记录低于阈值。

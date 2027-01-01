@@ -76,7 +76,7 @@ Build the project and run the script:
 
 ```bash
 skernel build
-php bin/import.php
+skernel php bin/import.php
 ```
 
 It prints a line such as `2026-11-10T10:56:25.283+00:00 [INFO] Invoice INV-1001 imported.`; the `DEBUG` record is below the threshold.
